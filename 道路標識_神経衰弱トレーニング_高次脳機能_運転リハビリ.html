@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>道路標識 神経衰弱トレーニング｜高次脳機能・運転リハビリ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Inter", sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #f4f7f9;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 3D Playing Card Flip (in-place) */
+    .card-scene {
+      perspective: 900px;
+      display: block;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      touch-action: manipulation;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 112px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    @media (min-width: 640px) {
+      .card-inner {
+        height: 142px;
+      }
+    }
+    .card-scene.is-flipped .card-inner,
+    .card-scene.is-matched .card-inner {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 0.75rem;
+    }
+    .card-back {
+      background: linear-gradient(145deg, #1e3a5f 0%, #162c49 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14), inset 0 0 0 3px rgba(255, 255, 255, 0.15);
+      background-image:
+        radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px),
+        linear-gradient(145deg, #1e3a5f 0%, #162c49 100%);
+      background-size: 10px 10px, 100% 100%;
+    }
+    .card-front {
+      transform: rotateY(180deg);
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+    }
+    .card-scene.is-matched .card-front {
+      border-color: #10b981;
+      background: #f0fdf4;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.18);
+    }
+    .card-scene.is-hint .card-back {
+      box-shadow: 0 0 0 3px #f59e0b, 0 0 16px rgba(245, 158, 11, 0.55);
+      animation: hintPulse 0.9s ease-in-out infinite;
+    }
+    .card-scene.is-mismatch .card-front {
+      border-color: #f87171;
+      animation: gentleShake 0.35s ease-in-out;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    @keyframes gentleShake {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      25% { transform: rotateY(180deg) translateX(-4px); }
+      75% { transform: rotateY(180deg) translateX(4px); }
+    }
+
+    .playing-card-btn {
+      width: 100%;
+    }
+    .playing-card-btn:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       画面1：設定・スタート画面（セラピスト・本人向け）
+       ========================================================= -->
+  <div id="screen-setup" class="flex-1 flex flex-col">
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <svg viewBox="0 0 32 32" class="w-6 h-6">
+              <polygon points="16,28 3,6 29,6" fill="#dc2626" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+              <text x="16" y="15.5" text-anchor="middle" fill="#ffffff" font-size="6.5" font-weight="800">止</text>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">道路標識 神経衰弱トレーニング</h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">高次脳機能・運転リハビリ向け 記憶＆判断力ゲーム</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-history" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>記録履歴</span>
+          </button>
+          <button id="btn-guide" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>標識図鑑</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-3.5 sm:py-4 flex flex-col gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">トレーニング条件の設定</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">目的に合わせたコースと負荷を選んで開始します。</p>
+          </div>
+          <span id="best-record-text" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg hidden"></span>
+        </div>
+
+        <!-- 1. 段階別コース選択 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">1. 出題コース（段階別トレーニング）</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-course="all" class="course-btn text-left p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition">
+              <div class="text-xs sm:text-sm font-bold text-blue-900">全24種ランダム</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-600 mt-0.5 leading-snug">毎回ちがう標識で総合練習</div>
+            </button>
+            <button type="button" data-course="basic" class="course-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">基本の標識</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-600 mt-0.5 leading-snug">12枚・見分けやすい入門</div>
+            </button>
+            <button type="button" data-course="similar" class="course-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">紛らわしい標識</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-600 mt-0.5 leading-snug">16枚・似た形の弁別強化</div>
+            </button>
+            <button type="button" data-course="safety" class="course-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">交差点・危険予測</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-600 mt-0.5 leading-snug">12枚・安全確認の重点</div>
+            </button>
+          </div>
+          <p id="course-detail-note" class="text-[11px] text-slate-500 mt-1.5"></p>
+        </div>
+
+        <!-- 2. 形式 & カード枚数 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">2. トレーニング形式</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-mode="same" class="mode-btn text-left p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition">
+                <div class="text-xs sm:text-sm font-bold text-blue-900">同じ標識ペア</div>
+                <div class="text-[10px] text-slate-600 mt-0.5">視覚記憶・探索</div>
+              </button>
+              <button type="button" data-mode="meaning" class="mode-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition">
+                <div class="text-xs sm:text-sm font-bold text-slate-800">標識 × 意味</div>
+                <div class="text-[10px] text-slate-600 mt-0.5">応用・意味記憶</div>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">3. カード枚数（負荷調整）</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-count="12" class="count-btn py-2 px-1.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-center transition">
+                <div class="text-xs sm:text-sm font-bold text-slate-800">12枚</div>
+                <div class="text-[10px] text-slate-500">6ペア</div>
+              </button>
+              <button type="button" data-count="16" class="count-btn py-2 px-1.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-center transition">
+                <div class="text-xs sm:text-sm font-bold text-slate-800">16枚</div>
+                <div class="text-[10px] text-slate-500">8ペア</div>
+              </button>
+              <button type="button" data-count="24" class="count-btn py-2 px-1.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-center transition">
+                <div class="text-xs sm:text-sm font-bold text-blue-900">24枚</div>
+                <div class="text-[10px] text-blue-700 font-semibold">12ペア</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 不一致カードのめくり戻し速度 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">4. 違ったときのめくり戻し速度</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-speed="slow" class="speed-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-center transition">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">ゆっくり (2.5秒)</div>
+              <div class="text-[10px] text-slate-500">じっくり確認</div>
+            </button>
+            <button type="button" data-speed="normal" class="speed-btn py-2 px-2 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-center transition">
+              <div class="text-xs sm:text-sm font-bold text-blue-900">標準 (1.2秒)</div>
+              <div class="text-[10px] text-blue-700 font-semibold">ほどよいテンポ</div>
+            </button>
+            <button type="button" data-speed="manual" class="speed-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-center transition">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">タップで戻す</div>
+              <div class="text-[10px] text-slate-500">自分のペース</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. 運転判断クイズ & リハビリ支援オプション -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">5. 運転判断クイズ・リハビリ支援オプション</label>
+          <div class="space-y-2">
+            <button id="opt-quiz" type="button" aria-pressed="true" class="w-full py-2 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-left flex items-center justify-between gap-2 transition">
+              <div>
+                <div class="text-xs sm:text-sm font-bold">ペア後の「ひとこと運転判断クイズ」：ON</div>
+                <div class="text-[11px] text-indigo-700">ペア成立ごとに「どう運転する？」を2択で即答（記憶＋判断の二重課題）</div>
+              </div>
+              <span id="opt-quiz-badge" class="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">ON</span>
+            </button>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button id="opt-numbers" type="button" aria-pressed="true" class="py-2 px-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 text-xs font-bold transition text-center">
+                番号表示：ON
+              </button>
+              <button id="opt-preview" type="button" aria-pressed="false" class="py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold hover:border-slate-300 transition text-center">
+                開始前3秒見る：OFF
+              </button>
+              <button id="opt-sound" type="button" aria-pressed="true" class="py-2 px-2 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 text-xs font-bold transition text-center">
+                効果音：ON
+              </button>
+              <button id="opt-speech" type="button" aria-pressed="false" class="py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold hover:border-slate-300 transition text-center">
+                音声読上げ：OFF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 開始ボタン -->
+        <div class="pt-0.5">
+          <button id="btn-start-training" type="button" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-base font-bold shadow-md transition flex items-center justify-center gap-2">
+            <span>トレーニングを開始する</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 text-center">
+        ※道路交通法および国土交通省の道路標識基準に基づき作成しています。記録はこの端末内にのみ保存され、外部送信されません。
+      </p>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       画面2：プレイ画面（視覚的ノイズを抑えた集中モード）
+       ========================================================= -->
+  <div id="screen-play" class="hidden flex-1 flex flex-col">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+        <button id="btn-back-setup" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>設定へ</span>
+        </button>
+
+        <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+          <div class="flex items-center gap-1">
+            <span class="text-slate-500">ペア</span>
+            <span id="stat-pairs" class="font-bold text-slate-900 tabular-nums">0 / 12</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-500">手数</span>
+            <span id="stat-moves" class="font-bold text-slate-900 tabular-nums">0</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-500">時間</span>
+            <span id="stat-time" class="font-bold text-slate-900 tabular-nums">00:00</span>
+          </div>
+          <div id="stat-quiz-wrap" class="hidden sm:flex items-center gap-1 text-indigo-700">
+            <span>判断</span>
+            <span id="stat-quiz" class="font-bold tabular-nums">0/0</span>
+          </div>
+          <div class="hidden md:flex items-center gap-1 text-amber-700">
+            <span>連続</span>
+            <span id="stat-combo" class="font-bold tabular-nums">0</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-preview" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition" title="3秒間すべてのカードを表向きにする">
+            3秒見る
+          </button>
+          <button id="btn-hint" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition" title="未発見の1ペアを光らせる">
+            ヒント
+          </button>
+          <button id="btn-restart" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition">
+            やり直す
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+      <!-- 運転ワンポイント解説バナー -->
+      <section id="learning-banner" class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center gap-3 min-h-[64px] transition-colors" aria-live="polite">
+        <div id="banner-icon" class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 p-1">
+          <svg viewBox="0 0 40 40" class="w-full h-full">
+            <circle cx="20" cy="20" r="16" fill="#2563eb"/>
+            <path d="M20 11v10m0 5h.01" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="banner-badge" class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800">標準モード</span>
+            <h2 id="banner-title" class="text-sm sm:text-base font-bold text-slate-900">カードを2枚めくってペアを見つけましょう</h2>
+          </div>
+          <p id="banner-desc" class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-snug">ペアが揃うと、運転時の正しい行動を確認できます。</p>
+        </div>
+        <button id="btn-banner-speak" type="button" class="hidden shrink-0 p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="この解説を読み上げる">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+        </button>
+      </section>
+
+      <!-- 手動めくり戻し案内バー -->
+      <div id="manual-return-bar" class="hidden bg-amber-50 border-2 border-amber-400 text-amber-950 px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <span class="text-xs sm:text-sm font-bold">ちがうペアでした。場所を覚えたらカードを裏返して次へ進みましょう。</span>
+        <button id="btn-manual-return" type="button" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+          カードを裏返して次へ
+        </button>
+      </div>
+
+      <!-- プレビューカウントダウン通知 -->
+      <div id="preview-bar" class="hidden bg-indigo-600 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl flex items-center justify-between shadow-sm">
+        <span>おぼえるタイム：標識の場所をよく見て覚えてください！</span>
+        <span id="preview-countdown" class="bg-white/20 px-2.5 py-0.5 rounded-full tabular-nums">残り 3秒</span>
+      </div>
+
+      <!-- トランプボード -->
+      <section aria-label="神経衰弱カードボード" class="relative flex-1">
+        <div class="border-l-4 border-blue-500/40 pl-2 sm:pl-3 rounded-sm">
+          <div id="card-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-3"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- モーダル：ペア成立後の「ひとこと運転判断クイズ」 -->
+  <div id="modal-quiz" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-indigo-600 px-5 py-3 text-white flex items-center justify-between">
+        <span class="text-xs font-bold tracking-wide">ペア成立！ひとこと運転判断クイズ</span>
+        <span id="quiz-cat-badge" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded">規制標識</span>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="flex items-center gap-3.5">
+          <div id="quiz-sign-svg" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 p-1.5 bg-slate-50 rounded-xl border border-slate-200"></div>
+          <div>
+            <div id="quiz-sign-name" class="text-base sm:text-lg font-extrabold text-slate-900">一時停止</div>
+            <p id="quiz-question" class="text-xs sm:text-sm text-slate-700 mt-1 font-medium leading-snug"></p>
+          </div>
+        </div>
+
+        <div id="quiz-options" class="space-y-2.5"></div>
+
+        <div id="quiz-feedback-box" class="hidden rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border">
+          <div id="quiz-feedback-title" class="font-extrabold mb-1"></div>
+          <p id="quiz-feedback-text"></p>
+        </div>
+
+        <button id="btn-quiz-continue" type="button" class="hidden w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-bold shadow-sm transition">
+          ゲームに戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 標識図鑑モーダル -->
+  <div id="modal-guide" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">道路標識図鑑（全24種類）</h2>
+          <p class="text-xs text-slate-500">道路交通法に基づく正確な意味と、見分け方のコツを予習・復習できます</p>
+        </div>
+        <button id="btn-close-guide" type="button" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition" aria-label="図鑑を閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">
+        <button type="button" data-filter="all" class="guide-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white">すべて (24)</button>
+        <button type="button" data-filter="規制標識" class="guide-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">規制標識 (14)</button>
+        <button type="button" data-filter="指示標識" class="guide-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">指示標識 (3)</button>
+        <button type="button" data-filter="警戒標識" class="guide-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">警戒標識 (7)</button>
+      </div>
+      <div id="guide-list" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- 記録履歴モーダル（端末内保存の最新10件） -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[86vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">最近のトレーニング記録（端末内保存）</h2>
+          <p class="text-xs text-slate-500">直近10回分の手数・時間・左右探索バランス・判断クイズ正答率を確認できます</p>
+        </div>
+        <button id="btn-close-history" type="button" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition" aria-label="履歴を閉じる">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="history-list" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">※データはこのブラウザ内のみに保存されています</span>
+        <button id="btn-clear-history" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+          履歴をクリア
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- クリア結果＆セラピスト向け簡易傾向レポートモーダル -->
+  <div id="modal-result" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3.5 text-white flex items-center justify-between gap-2">
+        <div>
+          <p id="res-course-label" class="text-xs font-semibold text-blue-100">トレーニング完了</p>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">すべてのペアを揃えました！</h2>
+        </div>
+        <button id="btn-copy-report" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition border border-white/25">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span id="copy-report-label">記録をコピー</span>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5">
+        <!-- 基本成績 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+            <div class="text-[11px] text-slate-500">クリア時間</div>
+            <div id="res-time" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-0.5">00:00</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+            <div class="text-[11px] text-slate-500">総手数</div>
+            <div id="res-moves" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-0.5">0回</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+            <div class="text-[11px] text-slate-500">記憶効率</div>
+            <div id="res-accuracy" class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums mt-0.5">0%</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+            <div class="text-[11px] text-slate-500">ヒント回数</div>
+            <div id="res-hints" class="text-base sm:text-lg font-bold text-amber-700 tabular-nums mt-0.5">0回</div>
+          </div>
+        </div>
+
+        <!-- 運転判断クイズ正答率 -->
+        <div id="res-quiz-summary" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
+          <span class="text-xs sm:text-sm font-bold text-indigo-900">運転判断クイズの正答率</span>
+          <span id="res-quiz-score" class="text-sm sm:text-base font-extrabold text-indigo-700 tabular-nums">12 / 12問 (100%)</span>
+        </div>
+
+        <!-- セラピスト向け 簡易傾向レポート（丸4新設） -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800">セラピスト向け 簡易傾向レポート</h3>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">探索・記憶・弁別</span>
+          </div>
+
+          <!-- 左右探索バランス -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span id="rep-left-label">左エリア: 50%</span>
+              <span class="text-slate-400 font-normal">序盤の探索バランス</span>
+              <span id="rep-right-label">右エリア: 50%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+              <div id="rep-left-bar" class="bg-blue-500 h-full transition-all" style="width: 50%"></div>
+              <div id="rep-right-bar" class="bg-emerald-500 h-full transition-all" style="width: 50%"></div>
+            </div>
+            <p id="rep-spatial-note" class="text-[11px] text-slate-600 mt-1"></p>
+          </div>
+
+          <!-- 3つの認知行動指標 -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="text-[10px] text-slate-500">重複めくり(3回+)</div>
+              <div id="rep-repeat-opens" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5">0回</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="text-[10px] text-slate-500">直前カード再開封</div>
+              <div id="rep-immediate-reopen" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5">0回</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="text-[10px] text-slate-500">類似標識の混同</div>
+              <div id="rep-similar-errors" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5">0回</div>
+            </div>
+          </div>
+
+          <div id="rep-similar-detail" class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"></div>
+          <div id="rep-next-suggestion" class="text-xs text-blue-900 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 leading-relaxed"></div>
+        </div>
+
+        <!-- 振り返りリスト -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-500 mb-1.5">今回トレーニングした標識の振り返り</h3>
+          <div id="res-review-list" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-result-retry" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition shadow-sm">
+            もう一度挑戦
+          </button>
+          <button id="btn-result-switch" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-bold transition">
+            応用モードで挑戦
+          </button>
+          <button id="btn-result-setup" type="button" class="w-full px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+            設定画面に戻る
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================
+      // 1. 日本の道路標識データ（道路交通法・国土交通省基準ファクトチェック済み）
+      // =========================================================
+      const SIGNS = [
+        {
+          id: 'stop',
+          code: 'A',
+          name: '一時停止',
+          shortMeaning: '停止線の直前で必ず一時停止',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '停止線の直前（停止線がないときは交差点の直前）で必ず一時停止し、左右の安全を確認します（道路交通法第43条）。',
+          tip: '赤い逆三角形に白文字の「止まれ」です。「徐行」と形が似ているので色で区別します。',
+          quiz: {
+            question: '見通しが良く車も来ていない交差点にこの標識があります。どう運転しますか？',
+            correct: '停止線（または交差点）の直前で必ず一時停止して安全確認する',
+            wrong: '車が来ていなければ、速度を落としてそのまま通過する',
+            explain: '見通しが良くても、一時停止の標識がある場所では必ず完全に停止する義務があります。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,90 8,16 92,16" fill="#dc2626" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+              <polygon points="50,86 12,19 88,19" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+              <text x="50" y="45" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" letter-spacing="1">止まれ</text>
+            </svg>`
+        },
+        {
+          id: 'slow',
+          code: '2',
+          name: '徐行',
+          shortMeaning: '直ちに停止できる速度で進行',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '直ちに停止することができる速度（おおむね時速10km以下が目安）まで落として慎重に進行します（道路交通法第2条・第42条）。',
+          tip: '白地に赤枠の逆三角形で青文字です。赤地の「止まれ」と見間違えないよう注意しましょう。',
+          quiz: {
+            question: 'この標識を見かけたときの「徐行」として正しい運転はどれですか？',
+            correct: 'すぐに停止できる速度（時速10km以下が目安）まで落として進む',
+            wrong: '時速30kmくらいまでスピードを落とせば十分である',
+            explain: '道路交通法上、徐行は「直ちに停止できる速度」と定められており、おおむね時速10km以下が目安です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,90 8,16 92,16" fill="#ffffff" stroke="#dc2626" stroke-width="9" stroke-linejoin="round"/>
+              <text x="50" y="46" text-anchor="middle" fill="#1d4ed8" font-size="20" font-weight="900">徐行</text>
+            </svg>`
+        },
+        {
+          id: 'no_entry',
+          code: '3',
+          name: '車両進入禁止',
+          shortMeaning: 'この方向から車両は進入禁止',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '主に一方通行の出口などに設置されています。車・バイク・自転車などの車両はこの方向から進入できません（歩行者は通行可）。',
+          tip: '赤い丸に白い横棒1本。「この先へ入ると逆走になる」と覚えましょう。',
+          quiz: {
+            question: '前方の道路入口にこの標識が立っています。車でどう対応しますか？',
+            correct: '一方通行の出口などのため、車では進入せず別の道へ進む',
+            wrong: '対向車が来ていなければ、端に寄ってゆっくり進入してよい',
+            explain: '車両進入禁止は一方通行の出口などに設置され、対向車の有無にかかわらず進入は禁止です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="#dc2626"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <rect x="18" y="41" width="64" height="18" rx="2" fill="#ffffff"/>
+            </svg>`
+        },
+        {
+          id: 'road_closed',
+          code: '4',
+          name: '通行止め',
+          shortMeaning: '歩行者・車すべて通行不可',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '歩行者・自転車・自動車・路面電車のすべてが通行できません。手前でう回路へ進みます。',
+          tip: '白丸に赤枠と赤い「×（バツ）」。車両進入禁止（赤丸に白棒）と区別しましょう。',
+          quiz: {
+            question: 'この標識がある道路について正しいのはどれですか？',
+            correct: '車だけでなく歩行者や自転車もすべて通行できない',
+            wrong: '車は通れないが、自転車や歩行者なら通ってよい',
+            explain: '白地に赤枠・赤の「×」は「通行止め」で、歩行者・車両すべてが通行禁止です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#dc2626" stroke-width="10"/>
+              <line x1="23" y1="23" x2="77" y2="77" stroke="#dc2626" stroke-width="10"/>
+              <line x1="77" y1="23" x2="23" y2="77" stroke="#dc2626" stroke-width="10"/>
+            </svg>`
+        },
+        {
+          id: 'no_parking',
+          code: '5',
+          name: '駐車禁止',
+          shortMeaning: '駐車は禁止（短い停車は可）',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '駐車は禁止ですが、人の乗り降りや5分以内の荷物の積み下ろしなど（運転者がすぐ発進できる状態の）停車は可能です。',
+          tip: '斜め線が「1本」なら駐車だけ禁止。「2本（×）」の駐停車禁止と見分けます。',
+          quiz: {
+            question: 'この標識がある道路で、家族を乗せるために短時間だけ停車するのは可能ですか？',
+            correct: '可能（駐車禁止だが、人の乗り降りなどの一時的な停車はできる）',
+            wrong: '不可（人の乗り降りであっても一切車を止めてはいけない）',
+            explain: '斜線1本は「駐車禁止」です。人の乗り降りや5分以内の荷物の積み下ろしなど一時的な停車は認められます。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#1d4ed8" stroke="#dc2626" stroke-width="10"/>
+              <line x1="22" y1="22" x2="78" y2="78" stroke="#dc2626" stroke-width="10"/>
+            </svg>`
+        },
+        {
+          id: 'no_stopping',
+          code: '6',
+          name: '駐停車禁止',
+          shortMeaning: '駐車も停車もすべて禁止',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '駐車も停車も一切禁止です。人の乗り降りであっても車を止めてはいけません（信号待ちや危険防止を除く）。',
+          tip: '青丸に赤の「×（2本線）」。駐車も停車も2つともダメ、と覚えると確実です。',
+          quiz: {
+            question: 'この標識がある場所で、1分だけ人を降ろすために車を止めることはできますか？',
+            correct: 'できない（駐車も停車もどちらも禁止されている）',
+            wrong: 'すぐ発進できる状態なら1分程度の停車はできる',
+            explain: '青地に赤の「×」は駐停車禁止です。人の乗り降りなど短時間の停車も原則できません。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#1d4ed8" stroke="#dc2626" stroke-width="10"/>
+              <line x1="22" y1="22" x2="78" y2="78" stroke="#dc2626" stroke-width="10"/>
+              <line x1="78" y1="22" x2="22" y2="78" stroke="#dc2626" stroke-width="10"/>
+            </svg>`
+        },
+        {
+          id: 'speed_40',
+          code: '7',
+          name: '最高速度（40km/h）',
+          shortMeaning: '時速40kmを超えて走らない',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '時速40kmを超えて運転してはいけません。速度が出すぎないよう速度計をこまめに確認します。',
+          tip: '赤枠の白丸に青い数字。数字の下に線がなければ「最高速度」です。',
+          quiz: {
+            question: '一般道路でこの標識がある区間を走るとき、正しい運転はどれですか？',
+            correct: '時速40km以下で走行し、超えないよう速度計を確認する',
+            wrong: '最低でも時速40km以上を出して走行しなければならない',
+            explain: '数字に下線がないものは「最高速度」です。時速40kmを超えて走行してはいけません。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#dc2626" stroke-width="10"/>
+              <text x="50" y="64" text-anchor="middle" fill="#1d4ed8" font-size="38" font-weight="900">40</text>
+            </svg>`
+        },
+        {
+          id: 'direction_straight_left',
+          code: '8',
+          name: '指定方向外進行禁止',
+          shortMeaning: '矢印の方向（直進・左折）のみ可',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '矢印が示す方向（直進または左折）以外へは進行してはいけません。この標識では右折は禁止です。',
+          tip: '青い「丸」に白矢印。交差点の手前で進行できる方向を素早く確認しましょう。',
+          quiz: {
+            question: '交差点の手前にこの標識があります。ここで「右折」することはできますか？',
+            correct: 'できない（矢印の示す直進・左折のみ進行できる）',
+            wrong: '対向車が途切れれば右折してもよい',
+            explain: '指定方向外進行禁止の標識では、白矢印以外の方向（この場合は右折）へは進行できません。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="#1d4ed8"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <path d="M56 78 V32" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <polygon points="56,18 45,35 67,35" fill="#ffffff"/>
+              <path d="M56 58 H32" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+              <polygon points="18,58 35,47 35,69" fill="#ffffff"/>
+            </svg>`
+        },
+        {
+          id: 'one_way',
+          code: '9',
+          name: '一方通行',
+          shortMeaning: '矢印の方向にのみ通行できる',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '矢印が示す方向にのみ通行できます。反対方向へ進むと逆走になり大変危険です。',
+          tip: '青い「長方形」に白矢印。丸い「指定方向外進行禁止」と形の違いに注目しましょう。',
+          quiz: {
+            question: 'この標識がある道路で、忘れ物を取りに戻るため少しだけバックやUターンをして逆向きに走れますか？',
+            correct: 'できない（矢印の反対方向への通行は逆走となり禁止）',
+            wrong: '後ろに車がいなければ少しだけ逆方向へ戻ってよい',
+            explain: '一方通行の道路では矢印の反対方向へ通行することは禁止されており、重大事故の原因になります。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <rect x="8" y="25" width="84" height="50" rx="5" fill="#1d4ed8"/>
+              <rect x="11" y="28" width="78" height="44" rx="3" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <path d="M22 50 H64" stroke="#ffffff" stroke-width="11" stroke-linecap="butt"/>
+              <polygon points="82,50 60,34 60,66" fill="#ffffff"/>
+            </svg>`
+        },
+        {
+          id: 'crosswalk',
+          code: '10',
+          name: '横断歩道',
+          shortMeaning: '横断歩道あり・歩行者優先',
+          category: '指示標識',
+          catColor: 'bg-blue-100 text-blue-800',
+          action: '横断しようとする歩行者等がいるときは、必ず横断歩道の直前で一時停止し、通行を妨げないようにします（道路交通法第38条）。',
+          tip: '青い五角形（家の形）に歩行者とゼブラ線。左右の歩道に待つ人がいないか広く見ましょう。',
+          quiz: {
+            question: '信号のない横断歩道の手前で、渡ろうとして待っている歩行者がいます。どう運転しますか？',
+            correct: '横断歩道の直前で必ず一時停止し、歩行者を先に渡らせる',
+            wrong: '歩行者がまだ車道に踏み出していなければ、そのまま通過する',
+            explain: '道路交通法第38条により、横断しようとする歩行者がいる場合は必ず手前で一時停止する義務があります。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,8 90,34 90,90 10,90 10,34" fill="#1d4ed8" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="50,13 85,36 85,86 15,86 15,36" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="52" cy="31" r="6" fill="#ffffff"/>
+              <path d="M51 39 L47 56 L38 70 M52 54 L60 70 M43 47 L51 42 L61 48" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <rect x="24" y="75" width="12" height="5" fill="#ffffff"/>
+              <rect x="44" y="75" width="12" height="5" fill="#ffffff"/>
+              <rect x="64" y="75" width="12" height="5" fill="#ffffff"/>
+            </svg>`
+        },
+        {
+          id: 'railroad',
+          code: 'J',
+          name: '踏切あり',
+          shortMeaning: '前方に踏切・原則一時停止',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: '前方に踏切があります。原則として踏切（または停止線）の直前で一時停止し、左右の安全と音を確認します（信号機の青に従う場合を除く・道路交通法第33条）。',
+          tip: '黄色いひし形は「注意・警戒」のサイン。踏切の向こう側に自車が入るスペースがあるかも確認します。',
+          quiz: {
+            question: '信号機のない踏切で、遮断機が上がり警報機も鳴っていません。どう通過しますか？',
+            correct: '踏切の直前で必ず一時停止し、目と耳で安全を確認してから進む',
+            wrong: '警報機が鳴っていなければ、一時停止せずそのまま通過する',
+            explain: '道路交通法第33条により、信号機の青に従う場合を除き、踏切の直前では必ず一時停止と安全確認が必要です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <rect x="37" y="29" width="26" height="32" rx="4" fill="#111827"/>
+              <rect x="41" y="34" width="18" height="11" rx="2" fill="#facc15"/>
+              <circle cx="43" cy="53" r="2.5" fill="#facc15"/>
+              <circle cx="57" cy="53" r="2.5" fill="#facc15"/>
+              <path d="M44 29 L41 23 H59 L56 29" fill="none" stroke="#111827" stroke-width="2.5"/>
+              <line x1="36" y1="67" x2="64" y2="67" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="42" y1="61" x2="38" y2="71" stroke="#111827" stroke-width="3"/>
+              <line x1="58" y1="61" x2="62" y2="71" stroke="#111827" stroke-width="3"/>
+            </svg>`
+        },
+        {
+          id: 'school',
+          code: 'Q',
+          name: '学校、幼稚園、保育所等あり',
+          shortMeaning: '子どもの飛び出しに注意',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: '近くに学校や幼稚園・保育所などがあります。子どもの急な飛び出しに備え、速度を落として左右をよく確認しながら進みます。',
+          tip: '黄色いひし形に歩く2人の子ども。駐車車両の陰や登下校の時間帯は特に注意が必要です。',
+          quiz: {
+            question: 'この標識がある道路を走行中、最も意識すべき安全行動はどれですか？',
+            correct: '子どもの急な飛び出しに備え、速度を落として左右の死角に注意する',
+            wrong: '学校の時間外であれば、普段通りスピードを上げて通過してよい',
+            explain: '放課後や休日でも子どもが遊んでいることがあるため、速度を落として飛び出しに備えることが重要です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <circle cx="42" cy="36" r="5" fill="#111827"/>
+              <path d="M42 42 L39 58 L34 70 M41 56 L47 70 M34 50 L42 45 L48 51" stroke="#111827" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <circle cx="58" cy="40" r="4.5" fill="#111827"/>
+              <path d="M58 45 L56 59 L52 70 M57 58 L63 70 M51 52 L58 48 L65 53" stroke="#111827" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>`
+        }
+,
+        {
+          id: 'no_vehicles',
+          code: 'K',
+          name: '車両通行止め',
+          shortMeaning: '車は通行不可（歩行者は可）',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '自動車・原動機付自転車・軽車両（自転車含む）の通行が禁止されます。歩行者は通行できます。',
+          tip: '「白地」に赤枠と赤斜線1本。「青地」の駐車禁止と形が同じなので、背景の色（白か青か）で見分けます。',
+          quiz: {
+            question: 'この標識がある道路について正しいのはどれですか？',
+            correct: '車やバイク・自転車は通行できないが、歩行者は通行できる',
+            wrong: '駐車が禁止されているだけで、車はそのまま通行してよい',
+            explain: '白地に赤斜線1本は「車両通行止め」です。青地の「駐車禁止」と見間違えないよう注意しましょう。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#dc2626" stroke-width="10"/>
+              <line x1="22" y1="22" x2="78" y2="78" stroke="#dc2626" stroke-width="10"/>
+            </svg>`
+        },
+        {
+          id: 'no_uturn',
+          code: '14',
+          name: '転回禁止',
+          shortMeaning: 'Uターン（転回）が禁止',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: 'この場所や区間では、車両のUターン（転回）が禁止されています。別の交差点などで方向を変えます。',
+          tip: '青いUターン矢印に赤い斜線。道を間違えても慌ててUターンせず、安全な先で回りましょう。',
+          quiz: {
+            question: '目的地を通り過ぎてしまいました。この標識がある場所でUターンできますか？',
+            correct: 'できない（転回禁止のため、そのまま進んで別の場所で回る）',
+            wrong: '対向車が途切れていれば素早くUターンしてよい',
+            explain: '転回禁止の標識がある場所では、対向車の有無にかかわらずUターンは禁止です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#dc2626" stroke-width="9"/>
+              <path d="M62 72 V42 C62 30 38 30 38 42 V58" fill="none" stroke="#1d4ed8" stroke-width="8" stroke-linecap="round"/>
+              <polygon points="38,72 28,55 48,55" fill="#1d4ed8"/>
+              <line x1="22" y1="22" x2="78" y2="78" stroke="#dc2626" stroke-width="9"/>
+            </svg>`
+        },
+        {
+          id: 'no_overtaking',
+          code: '15',
+          name: '追越しはみ出し禁止',
+          shortMeaning: '追越しで右側へはみ出し禁止',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '追越しのために道路の右側部分（対向車線側）へはみ出して通行することが禁止されます。',
+          tip: '追い越す動きの青い矢印に赤い斜線。見通しの悪い区間などでは無理な追越しを控えます。',
+          quiz: {
+            question: '前の車が遅いとき、この標識がある区間で対向車線にはみ出して追い越せますか？',
+            correct: 'できない（右側部分へはみ出しての追越しは禁止されている）',
+            wrong: '対向車が来ていなければ、はみ出して追い越してもよい',
+            explain: '正式名称は「追越しのための右側部分はみ出し通行禁止」で、右側にはみ出す追越しは禁止です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#dc2626" stroke-width="9"/>
+              <path d="M60 72 V34" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+              <polygon points="60,24 53,36 67,36" fill="#1d4ed8"/>
+              <path d="M46 72 C32 62 32 42 46 32" fill="none" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+              <polygon points="51,28 38,29 46,40" fill="#1d4ed8"/>
+              <line x1="22" y1="22" x2="78" y2="78" stroke="#dc2626" stroke-width="9"/>
+            </svg>`
+        },
+        {
+          id: 'pedestrian_only',
+          code: '16',
+          name: '歩行者専用',
+          shortMeaning: '歩行者専用道路（車は進入不可）',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '歩行者だけの通行のための道路（歩行者天国など）です。許可された車両以外の車は通行できません。',
+          tip: '青い「丸」に歩く親子（2人）の白シルエット。五角形の「横断歩道」と形の違いで見分けます。',
+          quiz: {
+            question: '商店街の入口にこの標識があります。一般の乗用車で進入できますか？',
+            correct: 'できない（許可車以外の車両は通行禁止の歩行者専用道路）',
+            wrong: '歩行者に気をつけて徐行すれば進入してよい',
+            explain: '青い丸に2人の歩行者は「歩行者専用」の規制標識で、許可車両以外の進入は禁止です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="#1d4ed8"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="40" cy="30" r="6" fill="#ffffff"/>
+              <path d="M40 38 L37 56 L32 74 M39 55 L46 74 M31 46 L40 42 L49 48" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <circle cx="62" cy="40" r="5" fill="#ffffff"/>
+              <path d="M62 47 L60 61 L56 74 M61 60 L67 74 M54 53 L62 50 L69 55" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>`
+        },
+        {
+          id: 'sound_horn',
+          code: '17',
+          name: '警笛鳴らせ',
+          shortMeaning: 'ここでクラクションを鳴らす',
+          category: '規制標識',
+          catColor: 'bg-red-100 text-red-800',
+          action: '見通しのきかない山道のカーブや頂上など、この標識がある場所では警音器（クラクション）を鳴らします。',
+          tip: '青い丸に白いラッパの絵。普段はみだりに鳴らしませんが、この標識がある場所では鳴らす義務があります。',
+          quiz: {
+            question: '見通しの悪い山道のカーブ手前にこの標識があります。どう運転しますか？',
+            correct: '対向車に存在を知らせるため、警音器（クラクション）を鳴らす',
+            wrong: '騒音になるので、クラクションは絶対に鳴らしてはいけない',
+            explain: '警笛鳴らせの標識がある場所では、危険防止のため警音器を鳴らす義務があります。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="#1d4ed8"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <path d="M24 54 H44 L68 36 V68 L44 54 Z" fill="#ffffff"/>
+              <circle cx="24" cy="54" r="5" fill="#ffffff"/>
+              <path d="M74 44 C78 48 78 56 74 60" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>`
+        },
+        {
+          id: 'priority_road',
+          code: '18',
+          name: '優先道路',
+          shortMeaning: '走行中の道路が優先道路',
+          category: '指示標識',
+          catColor: 'bg-blue-100 text-blue-800',
+          action: '自分が走行している道路が優先道路であることを示します。交差道路の車に一時停止・徐行義務がありますが、安全確認は欠かせません。',
+          tip: '青い正方形に太い上向き白矢印と細い横線。交差点を通過する際も左右の確認を怠らないことが大切です。',
+          quiz: {
+            question: 'この標識がある優先道路を走行中、交差点を通過するときの心構えは？',
+            correct: '自分が優先だが、交差道路からの飛び出しにも備えて安全確認する',
+            wrong: '優先道路なので、左右をまったく見ずにスピードを上げて通過してよい',
+            explain: '優先道路であっても、交差点では交差する車の見落としや飛び出しに備えた安全確認が必要です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <rect x="10" y="10" width="80" height="80" rx="6" fill="#1d4ed8"/>
+              <rect x="14" y="14" width="72" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <line x1="22" y1="54" x2="78" y2="54" stroke="#ffffff" stroke-width="5"/>
+              <path d="M50 78 V34" stroke="#ffffff" stroke-width="14"/>
+              <polygon points="50,18 33,38 67,38" fill="#ffffff"/>
+            </svg>`
+        },
+        {
+          id: 'safety_zone',
+          code: '19',
+          name: '安全地帯',
+          shortMeaning: '進入禁止・歩行者いれば徐行',
+          category: '指示標識',
+          catColor: 'bg-blue-100 text-blue-800',
+          action: '路面電車の乗降客や歩行者のための安全地帯です。車両は中へ入れず、歩行者がいるときはそばを通過する際に徐行します。',
+          tip: '青い正方形に白い「V」のマーク。安全地帯の左側と前後10m以内は駐停車も禁止です。',
+          quiz: {
+            question: '安全地帯の中に歩行者が立っています。そのそばを車で通過するときはどうしますか？',
+            correct: '安全地帯には入らず、そばを通過するときは徐行する',
+            wrong: '歩行者が外に出ていなければ、通常の速度のまま通過してよい',
+            explain: '安全地帯への進入は禁止されており、安全地帯に歩行者がいるときはそばを通過する際に徐行義務があります。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <rect x="10" y="10" width="80" height="80" rx="6" fill="#1d4ed8"/>
+              <rect x="14" y="14" width="72" height="72" rx="4" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <polyline points="26,28 50,74 74,28" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          id: 'traffic_signal',
+          code: '20',
+          name: '信号機あり',
+          shortMeaning: '前方に信号機・変化に注意',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: '前方に信号機があります。見通しの悪いカーブの先などに設置されるため、赤信号や渋滞に備えて減速します。',
+          tip: '黄色いひし形に赤・黄・青の縦型信号機。先の信号の色を早めに確認できるよう速度を落としましょう。',
+          quiz: {
+            question: 'カーブの手前にこの標識が立っています。どんな準備をして進みますか？',
+            correct: 'カーブの先の赤信号や停止車両に備えて、早めに速度を落とす',
+            wrong: '青信号に間に合うようにアクセルを踏んで加速する',
+            explain: '見通しの悪い先の信号機を予告する標識です。赤信号や渋滞の末尾に追突しないよう減速します。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <rect x="40" y="24" width="20" height="52" rx="5" fill="#111827"/>
+              <circle cx="50" cy="35" r="5.5" fill="#ef4444"/>
+              <circle cx="50" cy="50" r="5.5" fill="#facc15"/>
+              <circle cx="50" cy="65" r="5.5" fill="#22c55e"/>
+            </svg>`
+        },
+        {
+          id: 'roundabout',
+          code: '21',
+          name: 'ロータリーあり',
+          shortMeaning: '前方に環状交差点・右回り進入',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: '前方に環状交差点（ロータリー）があります。あらかじめ徐行し、環道内を走っている車を優先して右回り（時計回り）に入ります。',
+          tip: '黄色いひし形に時計回りの丸矢印。環状交差点では「中を走っている車が優先」と覚えましょう。',
+          quiz: {
+            question: 'この標識の先にある環状交差点（ロータリー）へ入るとき、優先されるのはどちらですか？',
+            correct: 'すでに環状交差点の中を走っている車が優先（手前で徐行して譲る）',
+            wrong: '新しく入ってくる車が優先なので、そのまま合流してよい',
+            explain: '環状交差点では環道内を通行している車両が優先です。手前で徐行し、右回り（時計回り）で進入します。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <circle cx="50" cy="50" r="17" fill="none" stroke="#111827" stroke-width="6" stroke-dasharray="26 10"/>
+              <polygon points="68,42 60,34 71,32" fill="#111827"/>
+              <polygon points="56,69 66,64 60,74" fill="#111827"/>
+              <polygon points="32,48 39,57 29,58" fill="#111827"/>
+            </svg>`
+        },
+        {
+          id: 'slippery',
+          code: '22',
+          name: 'すべりやすい',
+          shortMeaning: '路面が滑りやすい・急操作厳禁',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: '雨や凍結・落ち葉などで路面がすべりやすい区間です。十分に速度を落とし、急ブレーキや急ハンドルを避けます。',
+          tip: '黄色いひし形に車の後ろのクネクネしたタイヤ跡。車間距離も普段より広めにとりましょう。',
+          quiz: {
+            question: '雨や雪の日にこの標識を見かけました。安全な運転方法はどれですか？',
+            correct: 'あらかじめ速度を落とし、車間距離を広くして急ブレーキを避ける',
+            wrong: '滑らないようにブレーキを強く踏みながら一気に通過する',
+            explain: 'すべりやすい路面では急ブレーキ・急ハンドルがスリップの原因になります。事前の減速が基本です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <rect x="37" y="34" width="26" height="14" rx="4" fill="#111827"/>
+              <rect x="41" y="28" width="18" height="9" rx="3" fill="#111827"/>
+              <path d="M40 50 C34 58 46 62 40 72 M60 50 C54 58 66 62 60 72" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round"/>
+            </svg>`
+        },
+        {
+          id: 'road_narrows',
+          code: '23',
+          name: '幅員減少',
+          shortMeaning: 'この先で道幅が狭くなる',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: 'この先で道路の幅が狭くなります。対向車とのすれ違いや歩行者との接触に注意し、速度を落として進みます。',
+          tip: '黄色いひし形に、上に向かって狭くなる2本の線。無理な追越しやすれ違いを避けましょう。',
+          quiz: {
+            question: 'この標識がある先の狭い道で対向車が来ました。どう対応しますか？',
+            correct: '手前で速度を落とし、安全にすれ違える位置で譲り合って進む',
+            wrong: '先に入った方が有利なので、スピードを上げて先に通り抜ける',
+            explain: '幅員減少の先ではすれ違いが難しくなります。手前で減速し、状況に応じて停止・譲り合いをします。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M35 72 V54 L43 44 V28" fill="none" stroke="#111827" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M65 72 V54 L57 44 V28" fill="none" stroke="#111827" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+        },
+        {
+          id: 'animals',
+          code: '24',
+          name: '動物が飛び出すおそれあり',
+          shortMeaning: '野生動物の飛び出しに注意',
+          category: '警戒標識',
+          catColor: 'bg-amber-100 text-amber-800',
+          action: 'シカなどの野生動物が道路へ飛び出すおそれがあります。速度を落とし、特に夜間や山道では路肩に注意して運転します。',
+          tip: '黄色いひし形に跳ねるシカのシルエット（地域によりサルやタヌキ等もあります）。急ハンドルは事故のもとです。',
+          quiz: {
+            question: 'この標識がある山道を運転中、動物が飛び出すおそれにどう備えますか？',
+            correct: 'あらかじめ速度を落とし、左右の路肩に注意して急ハンドルを避ける',
+            wrong: '動物は車の音で逃げるため、普段より速く走って通り抜ける',
+            explain: '動物はライトに驚いて立ち止まったり急に飛び出したりします。減速と周囲確認が最も安全です。'
+          },
+          svg: `
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+              <polygon points="50,6 94,50 50,94 6,50" fill="#facc15" stroke="#111827" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M32 62 C36 52 46 48 56 47 L63 36 L69 37 L65 44 L61 52 L67 66 M56 54 L54 68 M40 55 L34 68 M37 56 L29 63" stroke="#111827" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <ellipse cx="48" cy="52" rx="11" ry="5.5" transform="rotate(-14 48 52)" fill="#111827"/>
+              <path d="M62 35 L58 27 M64 35 L66 26" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>`
+        }
+      ];
+
+      // 類似標識ペア定義（視覚弁別の混同検知用）
+      const SIMILAR_PAIRS = [
+        ['stop', 'slow', '一時停止 × 徐行'],
+        ['no_entry', 'road_closed', '車両進入禁止 × 通行止め'],
+        ['no_vehicles', 'no_parking', '車両通行止め × 駐車禁止'],
+        ['no_vehicles', 'road_closed', '車両通行止め × 通行止め'],
+        ['no_parking', 'no_stopping', '駐車禁止 × 駐停車禁止'],
+        ['no_uturn', 'no_overtaking', '転回禁止 × 追越しはみ出し禁止'],
+        ['direction_straight_left', 'one_way', '指定方向外進行禁止 × 一方通行'],
+        ['priority_road', 'safety_zone', '優先道路 × 安全地帯'],
+        ['railroad', 'school', '踏切あり × 学校・幼稚園等あり'],
+        ['slippery', 'road_narrows', 'すべりやすい × 幅員減少']
+      ];
+
+      // 段階別コース定義
+      const COURSES = {
+        all: {
+          name: '全24種ランダム',
+          defaultCount: 24,
+          signIds: SIGNS.map(s => s.id),
+          note: '全24種類の道路標識から毎回ランダムに出題します（24枚モードでも毎回ちがう組み合わせになります）。'
+        },
+        basic: {
+          name: '基本の標識（入門）',
+          defaultCount: 12,
+          signIds: ['stop', 'speed_40', 'one_way', 'crosswalk', 'railroad', 'school'],
+          note: '色と形がはっきり異なる定番6種（12枚）。まずは成功体験を積む導入に最適です。'
+        },
+        similar: {
+          name: '紛らわしい標識（弁別強化）',
+          defaultCount: 16,
+          signIds: ['stop', 'slow', 'no_entry', 'road_closed', 'no_vehicles', 'no_parking', 'no_stopping', 'no_uturn', 'no_overtaking', 'direction_straight_left', 'one_way', 'priority_road'],
+          note: '「車両通行止め／駐車禁止」「止まれ／徐行」「駐車禁止／駐停車禁止」など似た標識プール（12種）から16枚〜24枚で集中練習します。'
+        },
+        safety: {
+          name: '交差点・危険予測',
+          defaultCount: 12,
+          signIds: ['stop', 'slow', 'crosswalk', 'railroad', 'school', 'traffic_signal', 'roundabout', 'slippery', 'road_narrows', 'animals'],
+          note: '信号機・ロータリー・踏切・すべりやすい路面・動物飛び出しなど、危険予測の10種から12枚・16枚で出題します。'
+        }
+      };
+
+      const HISTORY_STORAGE_KEY = 'road_sign_rehab_history_v1';
+
+      // =========================================================
+      // 2. アプリ状態
+      // =========================================================
+      const state = {
+        view: 'setup',
+        course: 'all',
+        mode: 'same',
+        cardCount: 24,
+        flipSpeed: 'normal',
+        quizEnabled: true,
+        showNumbers: true,
+        startWithPreview: false,
+        soundEnabled: true,
+        speechEnabled: false,
+        cards: [],
+        flippedIndices: [],
+        waitingManualReturn: false,
+        quizOpen: false,
+        pendingFinishAfterQuiz: false,
+        locked: false,
+        previewing: false,
+        moves: 0,
+        matchedPairs: 0,
+        combo: 0,
+        maxCombo: 0,
+        hintsUsed: 0,
+        quizCorrect: 0,
+        quizTotal: 0,
+        missCountBySign: {},
+        quizMissBySign: {},
+        // 丸4：セラピスト向け行動分析データ
+        openCountByIndex: {},
+        lastTurnIndices: [],
+        repeatOpens: 0,           // 3回以上開いた回数
+        immediateReopens: 0,      // 直前ターンで開いたカードをすぐまた開いた回数
+        earlyLeftClicks: 0,       // 序盤（最初の半分タップ）の左側選択数
+        earlyRightClicks: 0,      // 序盤の右側選択数
+        totalLeftClicks: 0,
+        totalRightClicks: 0,
+        totalCardClicks: 0,
+        similarConfusions: [],    // ['駐車禁止 × 駐停車禁止', ...]
+        lastReportText: '',
+        elapsedSeconds: 0,
+        timerId: null,
+        previewTimerId: null,
+        mismatchTimerId: null,
+        hintTimerId: null,
+        toastTimerId: null,
+        lastBannerText: '',
+        guideFilter: 'all'
+      };
+
+      // =========================================================
+      // 3. Web Audio 効果音
+      // =========================================================
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.08, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      const sfx = {
+        flip() { playTone(460, 0.07, 'triangle', 0.06); },
+        match() {
+          playTone(523.25, 0.14, 'sine', 0.09, 0);
+          playTone(659.25, 0.18, 'sine', 0.09, 0.09);
+        },
+        quizCorrect() {
+          playTone(659.25, 0.12, 'sine', 0.09, 0);
+          playTone(880, 0.2, 'sine', 0.09, 0.08);
+        },
+        mismatch() {
+          playTone(290, 0.12, 'sine', 0.06, 0);
+          playTone(240, 0.15, 'sine', 0.05, 0.1);
+        },
+        hint() { playTone(587.33, 0.12, 'sine', 0.07, 0); },
+        clear() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            playTone(f, 0.22, 'sine', 0.09, i * 0.11);
+          });
+        }
+      };
+
+      function speakText(text, force = false) {
+        if (!force && !state.speechEnabled) return;
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ja-JP';
+          u.rate = 0.95;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      // =========================================================
+      // 4. DOM参照
+      // =========================================================
+      const elScreenSetup = document.getElementById('screen-setup');
+      const elScreenPlay = document.getElementById('screen-play');
+      const elCourseNote = document.getElementById('course-detail-note');
+      const elGrid = document.getElementById('card-grid');
+      const elStatPairs = document.getElementById('stat-pairs');
+      const elStatMoves = document.getElementById('stat-moves');
+      const elStatTime = document.getElementById('stat-time');
+      const elStatCombo = document.getElementById('stat-combo');
+      const elStatQuizWrap = document.getElementById('stat-quiz-wrap');
+      const elStatQuiz = document.getElementById('stat-quiz');
+      const elBanner = document.getElementById('learning-banner');
+      const elBannerIcon = document.getElementById('banner-icon');
+      const elBannerBadge = document.getElementById('banner-badge');
+      const elBannerTitle = document.getElementById('banner-title');
+      const elBannerDesc = document.getElementById('banner-desc');
+      const elBtnBannerSpeak = document.getElementById('btn-banner-speak');
+      const elPreviewBar = document.getElementById('preview-bar');
+      const elPreviewCountdown = document.getElementById('preview-countdown');
+      const elManualReturnBar = document.getElementById('manual-return-bar');
+      const elBestRecord = document.getElementById('best-record-text');
+      const elToast = document.getElementById('toast');
+
+      const elModalQuiz = document.getElementById('modal-quiz');
+      const elQuizCatBadge = document.getElementById('quiz-cat-badge');
+      const elQuizSignSvg = document.getElementById('quiz-sign-svg');
+      const elQuizSignName = document.getElementById('quiz-sign-name');
+      const elQuizQuestion = document.getElementById('quiz-question');
+      const elQuizOptions = document.getElementById('quiz-options');
+      const elQuizFeedbackBox = document.getElementById('quiz-feedback-box');
+      const elQuizFeedbackTitle = document.getElementById('quiz-feedback-title');
+      const elQuizFeedbackText = document.getElementById('quiz-feedback-text');
+      const elBtnQuizContinue = document.getElementById('btn-quiz-continue');
+
+      const elModalGuide = document.getElementById('modal-guide');
+      const elGuideList = document.getElementById('guide-list');
+      const elModalHistory = document.getElementById('modal-history');
+      const elHistoryList = document.getElementById('history-list');
+      const elModalResult = document.getElementById('modal-result');
+
+      // =========================================================
+      // 5. ユーティリティ & 画面切替
+      // =========================================================
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function getSignById(id) {
+        return SIGNS.find(s => s.id === id);
+      }
+
+      function showToast(msg) {
+        if (state.toastTimerId) clearTimeout(state.toastTimerId);
+        elToast.textContent = msg;
+        elToast.classList.remove('hidden');
+        state.toastTimerId = setTimeout(() => {
+          elToast.classList.add('hidden');
+        }, 2200);
+      }
+
+      function getCurrentColumnCount() {
+        const isSm = window.innerWidth >= 640;
+        if (state.cardCount === 12) return isSm ? 4 : 3;
+        if (state.cardCount === 16) return 4;
+        return isSm ? 6 : 4;
+      }
+
+      function checkSimilarConfusion(idA, idB) {
+        for (const [s1, s2, label] of SIMILAR_PAIRS) {
+          if ((idA === s1 && idB === s2) || (idA === s2 && idB === s1)) {
+            return label;
+          }
+        }
+        return null;
+      }
+
+      function clearAllTimers() {
+        if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+        if (state.previewTimerId) { clearInterval(state.previewTimerId); state.previewTimerId = null; }
+        if (state.mismatchTimerId) { clearTimeout(state.mismatchTimerId); state.mismatchTimerId = null; }
+        if (state.hintTimerId) { clearTimeout(state.hintTimerId); state.hintTimerId = null; }
+      }
+
+      function switchView(targetView) {
+        state.view = targetView;
+        if (targetView === 'setup') {
+          clearAllTimers();
+          state.quizOpen = false;
+          elModalQuiz.classList.add('hidden');
+          elModalResult.classList.add('hidden');
+          elScreenPlay.classList.add('hidden');
+          elScreenSetup.classList.remove('hidden');
+          loadBestRecord();
+        } else {
+          elScreenSetup.classList.add('hidden');
+          elScreenPlay.classList.remove('hidden');
+        }
+      }
+
+      function loadBestRecord() {
+        const key = `road_sign_best_${state.course}_${state.mode}_${state.cardCount}`;
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) {
+            elBestRecord.classList.add('hidden');
+            elBestRecord.textContent = '';
+            return;
+          }
+          const rec = JSON.parse(raw);
+          elBestRecord.textContent = `ベスト: ${rec.moves}手 / ${formatTime(rec.time)}`;
+          elBestRecord.classList.remove('hidden');
+        } catch (_) {
+          elBestRecord.classList.add('hidden');
+        }
+      }
+
+      function saveBestRecord() {
+        const key = `road_sign_best_${state.course}_${state.mode}_${state.cardCount}`;
+        try {
+          const raw = localStorage.getItem(key);
+          const prev = raw ? JSON.parse(raw) : null;
+          const isBetter = !prev || state.moves < prev.moves || (state.moves === prev.moves && state.elapsedSeconds < prev.time);
+          if (isBetter) {
+            localStorage.setItem(key, JSON.stringify({ moves: state.moves, time: state.elapsedSeconds }));
+          }
+        } catch (_) {}
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveSessionHistory(entry) {
+        try {
+          const list = loadHistory();
+          list.unshift(entry);
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list.slice(0, 10)));
+        } catch (_) {}
+      }
+
+      // =========================================================
+      // 6. ゲーム初期化 & レンダリング
+      // =========================================================
+      function startGame(withPreview = state.startWithPreview) {
+        clearAllTimers();
+        switchView('play');
+        elModalQuiz.classList.add('hidden');
+        elModalResult.classList.add('hidden');
+        elPreviewBar.classList.add('hidden');
+        elManualReturnBar.classList.add('hidden');
+
+        const courseObj = COURSES[state.course] || COURSES.all;
+        const poolSigns = courseObj.signIds.map(id => getSignById(id)).filter(Boolean);
+        const pairCount = Math.min(state.cardCount / 2, poolSigns.length);
+        state.cardCount = pairCount * 2;
+        const selectedSigns = shuffle(poolSigns).slice(0, pairCount);
+
+        const deck = [];
+        selectedSigns.forEach((sign, idx) => {
+          deck.push({ uid: `${sign.id}_a_${idx}`, signId: sign.id, cardType: 'sign', matched: false });
+          deck.push({
+            uid: `${sign.id}_b_${idx}`,
+            signId: sign.id,
+            cardType: state.mode === 'meaning' ? 'meaning' : 'sign',
+            matched: false
+          });
+        });
+
+        state.cards = shuffle(deck);
+        state.flippedIndices = [];
+        state.waitingManualReturn = false;
+        state.quizOpen = false;
+        state.pendingFinishAfterQuiz = false;
+        state.locked = false;
+        state.previewing = false;
+        state.moves = 0;
+        state.matchedPairs = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.hintsUsed = 0;
+        state.quizCorrect = 0;
+        state.quizTotal = 0;
+        state.missCountBySign = {};
+        state.quizMissBySign = {};
+        state.openCountByIndex = {};
+        state.lastTurnIndices = [];
+        state.repeatOpens = 0;
+        state.immediateReopens = 0;
+        state.earlyLeftClicks = 0;
+        state.earlyRightClicks = 0;
+        state.totalLeftClicks = 0;
+        state.totalRightClicks = 0;
+        state.totalCardClicks = 0;
+        state.similarConfusions = [];
+        state.lastReportText = '';
+        state.elapsedSeconds = 0;
+
+        elStatQuizWrap.classList.toggle('hidden', !state.quizEnabled);
+        resetBanner();
+        updateStats();
+        updateGridColumns();
+        renderBoard();
+
+        if (withPreview) {
+          runPreview(3);
+        }
+      }
+
+      function startTimerIfNeeded() {
+        if (state.timerId) return;
+        state.timerId = setInterval(() => {
+          if (!state.quizOpen) {
+            state.elapsedSeconds += 1;
+            elStatTime.textContent = formatTime(state.elapsedSeconds);
+          }
+        }, 1000);
+      }
+
+      function updateGridColumns() {
+        elGrid.className = 'grid gap-2 sm:gap-3 ' + (
+          state.cardCount === 12 ? 'grid-cols-3 sm:grid-cols-4 max-w-2xl mx-auto' :
+          state.cardCount === 16 ? 'grid-cols-4 max-w-3xl mx-auto' :
+          'grid-cols-4 sm:grid-cols-6'
+        );
+      }
+
+      function updateStats() {
+        const totalPairs = state.cardCount / 2;
+        elStatPairs.textContent = `${state.matchedPairs} / ${totalPairs}`;
+        elStatMoves.textContent = String(state.moves);
+        elStatTime.textContent = formatTime(state.elapsedSeconds);
+        elStatCombo.textContent = String(state.combo);
+        elStatQuiz.textContent = `${state.quizCorrect}/${state.quizTotal}`;
+      }
+
+      function resetBanner() {
+        const courseObj = COURSES[state.course] || COURSES.all;
+        elBanner.className = 'bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center gap-3 min-h-[64px] transition-colors';
+        elBannerIcon.innerHTML = `
+          <svg viewBox="0 0 40 40" class="w-full h-full">
+            <circle cx="20" cy="20" r="16" fill="#2563eb"/>
+            <path d="M20 11v10m0 5h.01" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>`;
+        elBannerBadge.className = 'inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800';
+        const speedText = state.flipSpeed === 'slow' ? 'ゆっくり' : state.flipSpeed === 'manual' ? '手動戻し' : '標準';
+        elBannerBadge.textContent = `${courseObj.name}・${state.mode === 'meaning' ? '標識×意味' : '同じ標識'}・${speedText}`;
+        elBannerTitle.textContent = 'カードを2枚めくってペアを見つけましょう';
+        elBannerDesc.textContent = state.quizEnabled
+          ? 'ペアが揃うと「ひとこと運転判断クイズ」が出題されます。'
+          : 'ペアが揃うと、運転時の正しい行動と見分け方のコツが表示されます。';
+        elBtnBannerSpeak.classList.add('hidden');
+        state.lastBannerText = '';
+      }
+
+      function showMatchBanner(sign, skipSpeech = false) {
+        elBanner.className = 'bg-emerald-50/80 rounded-xl border border-emerald-300 px-3.5 py-2.5 shadow-sm flex items-center gap-3 min-h-[64px] transition-colors';
+        elBannerIcon.innerHTML = sign.svg;
+        elBannerBadge.className = `inline-block px-2 py-0.5 rounded text-[11px] font-bold ${sign.catColor}`;
+        elBannerBadge.textContent = `${sign.category}・ペア成立！`;
+        elBannerTitle.textContent = sign.name;
+        elBannerDesc.textContent = `${sign.action}（コツ：${sign.tip}）`;
+        elBtnBannerSpeak.classList.remove('hidden');
+        state.lastBannerText = `${sign.name}。${sign.action}`;
+        if (!skipSpeech) speakText(state.lastBannerText);
+      }
+
+      function renderBoard() {
+        elGrid.innerHTML = '';
+        state.cards.forEach((card, index) => {
+          const sign = getSignById(card.signId);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.index = String(index);
+          btn.className = 'card-scene playing-card-btn w-full text-left cursor-pointer select-none focus:outline-none';
+          btn.setAttribute('aria-label', `${index + 1}番のカード`);
+
+          const frontContent = card.cardType === 'sign'
+            ? `
+              <div class="flex items-center justify-between w-full px-2 pt-1.5 text-[10px] font-bold text-slate-400">
+                <span>${sign.code}</span>
+                <span class="px-1 rounded text-[9px] ${sign.catColor}">${sign.category.replace('標識', '')}</span>
+              </div>
+              <div class="flex-1 min-h-0 flex items-center justify-center p-1 w-full">
+                <div class="w-12 h-12 sm:w-[70px] sm:h-[70px]">${sign.svg}</div>
+              </div>
+              <div class="w-full px-1 pb-1.5 text-center">
+                <span class="block text-[10px] sm:text-xs font-bold text-slate-800 leading-tight truncate">${state.mode === 'meaning' ? 'この標識は？' : sign.name}</span>
+              </div>`
+            : `
+              <div class="flex items-center justify-between w-full px-2 pt-1.5 text-[10px] font-bold text-indigo-500">
+                <span>意味</span>
+                <span class="px-1 rounded text-[9px] bg-indigo-100 text-indigo-700">${sign.category.replace('標識', '')}</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center justify-center px-1.5 py-1 text-center">
+                <span class="text-[11px] sm:text-xs font-extrabold text-slate-900 leading-tight">${sign.name}</span>
+                <span class="text-[9px] sm:text-[11px] text-slate-600 mt-1 leading-snug">${sign.shortMeaning}</span>
+              </div>
+              <div class="w-full h-1.5"></div>`;
+
+          btn.innerHTML = `
+            <div class="card-inner">
+              <div class="card-face card-back absolute inset-0 flex flex-col items-center justify-center p-1.5">
+                <span class="card-num-badge ${state.showNumbers ? '' : 'hidden'} absolute top-1.5 left-2 text-[11px] sm:text-xs font-bold text-blue-100/90 tabular-nums">${index + 1}</span>
+                <svg viewBox="0 0 40 40" class="w-8 h-8 sm:w-10 sm:h-10 text-blue-200/80" aria-hidden="true">
+                  <circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                  <circle cx="20" cy="20" r="3.5" fill="currentColor"/>
+                  <line x1="20" y1="20" x2="20" y2="34" stroke="currentColor" stroke-width="2.5"/>
+                  <line x1="20" y1="20" x2="8" y2="14" stroke="currentColor" stroke-width="2.5"/>
+                  <line x1="20" y1="20" x2="32" y2="14" stroke="currentColor" stroke-width="2.5"/>
+                </svg>
+                <span class="text-[9px] text-blue-200/70 font-semibold tracking-wider mt-0.5">DRIVE</span>
+              </div>
+              <div class="card-face card-front absolute inset-0 flex flex-col items-center justify-between overflow-hidden">
+                ${frontContent}
+                <div class="matched-check hidden absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+                  <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </div>
+              </div>
+            </div>
+          `;
+
+          btn.addEventListener('click', () => handleCardClick(index));
+          elGrid.appendChild(btn);
+        });
+      }
+
+      // =========================================================
+      // 7. ひとこと運転判断クイズモーダル
+      // =========================================================
+      function openDrivingQuiz(sign, isFinalPair) {
+        state.quizOpen = true;
+        state.pendingFinishAfterQuiz = isFinalPair;
+
+        elQuizCatBadge.textContent = sign.category;
+        elQuizSignSvg.innerHTML = sign.svg;
+        elQuizSignName.textContent = sign.name;
+        elQuizQuestion.textContent = sign.quiz.question;
+        elQuizFeedbackBox.classList.add('hidden');
+        elBtnQuizContinue.classList.add('hidden');
+
+        const choices = shuffle([
+          { text: sign.quiz.correct, isCorrect: true },
+          { text: sign.quiz.wrong, isCorrect: false }
+        ]);
+
+        elQuizOptions.innerHTML = '';
+        choices.forEach((choice, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 text-xs sm:text-sm font-bold text-slate-800 transition flex items-start gap-2.5';
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx === 0 ? 'A' : 'B'}</span>
+            <span class="leading-snug">${choice.text}</span>
+          `;
+          btn.addEventListener('click', () => handleQuizAnswer(sign, choice, btn, choices));
+          elQuizOptions.appendChild(btn);
+        });
+
+        elModalQuiz.classList.remove('hidden');
+        speakText(`${sign.name}のクイズ。${sign.quiz.question}`);
+      }
+
+      function handleQuizAnswer(sign, chosen, clickedBtn, allChoices) {
+        const allBtns = Array.from(elQuizOptions.querySelectorAll('button'));
+        if (allBtns.some(b => b.disabled)) return;
+
+        state.quizTotal += 1;
+        allBtns.forEach((b, i) => {
+          b.disabled = true;
+          const isRightOption = allChoices[i].isCorrect;
+          if (isRightOption) {
+            b.className = 'w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-950 flex items-start gap-2.5';
+          } else if (b === clickedBtn) {
+            b.className = 'w-full text-left p-3.5 rounded-xl border-2 border-amber-400 bg-amber-50 text-xs sm:text-sm font-bold text-amber-950 flex items-start gap-2.5';
+          } else {
+            b.className = 'w-full text-left p-3.5 rounded-xl border-2 border-slate-100 bg-slate-50 text-xs sm:text-sm text-slate-400 flex items-start gap-2.5';
+          }
+        });
+
+        if (chosen.isCorrect) {
+          state.quizCorrect += 1;
+          sfx.quizCorrect();
+          elQuizFeedbackBox.className = 'rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border bg-emerald-50 border-emerald-300 text-emerald-950';
+          elQuizFeedbackTitle.textContent = '正解！正しい運転判断です';
+          elQuizFeedbackText.textContent = sign.quiz.explain;
+          speakText(`正解です。${sign.quiz.explain}`);
+        } else {
+          state.quizMissBySign[sign.id] = true;
+          sfx.mismatch();
+          elQuizFeedbackBox.className = 'rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border bg-amber-50 border-amber-300 text-amber-950';
+          elQuizFeedbackTitle.textContent = '惜しい！正しい行動を確認しましょう';
+          elQuizFeedbackText.textContent = sign.quiz.explain;
+          speakText(`惜しいです。${sign.quiz.explain}`);
+        }
+
+        updateStats();
+        elQuizFeedbackBox.classList.remove('hidden');
+        elBtnQuizContinue.textContent = state.pendingFinishAfterQuiz ? '結果レポートを見る' : 'ゲームに戻る';
+        elBtnQuizContinue.classList.remove('hidden');
+      }
+
+      // =========================================================
+      // 8. カード操作 & ペア判定ロジック（行動計測付き）
+      // =========================================================
+      function getCardEl(index) {
+        return elGrid.querySelector(`[data-index="${index}"]`);
+      }
+
+      function recordCardTapMetrics(index) {
+        state.totalCardClicks += 1;
+
+        // 左右エリア判定
+        const cols = getCurrentColumnCount();
+        const col = index % cols;
+        const isLeft = col < cols / 2;
+        if (isLeft) state.totalLeftClicks += 1;
+        else state.totalRightClicks += 1;
+
+        // 序盤の探索傾向（カード枚数の半分までのタップ数で計測）
+        const earlyThreshold = Math.max(6, Math.floor(state.cardCount / 2));
+        if (state.totalCardClicks <= earlyThreshold) {
+          if (isLeft) state.earlyLeftClicks += 1;
+          else state.earlyRightClicks += 1;
+        }
+
+        // 重複めくり＆直前再開封の計測
+        const prevCount = state.openCountByIndex[index] || 0;
+        state.openCountByIndex[index] = prevCount + 1;
+        if (prevCount >= 2) {
+          state.repeatOpens += 1;
+        }
+        if (state.lastTurnIndices.includes(index) && state.flippedIndices.length === 0) {
+          state.immediateReopens += 1;
+        }
+      }
+
+      function closeMismatchedCards() {
+        if (state.mismatchTimerId) {
+          clearTimeout(state.mismatchTimerId);
+          state.mismatchTimerId = null;
+        }
+        state.flippedIndices.forEach(idx => {
+          const el = getCardEl(idx);
+          if (el && !state.cards[idx].matched) {
+            el.classList.remove('is-flipped', 'is-mismatch');
+          }
+        });
+        state.flippedIndices = [];
+        state.waitingManualReturn = false;
+        state.locked = false;
+        elManualReturnBar.classList.add('hidden');
+      }
+
+      function handleCardClick(index) {
+        if (state.previewing || state.quizOpen) return;
+
+        if (state.waitingManualReturn) {
+          const clickedCard = state.cards[index];
+          const wasAlreadyOpen = state.flippedIndices.includes(index);
+          closeMismatchedCards();
+          if (wasAlreadyOpen || !clickedCard || clickedCard.matched) return;
+        }
+
+        if (state.locked) return;
+        const card = state.cards[index];
+        if (!card || card.matched) return;
+        if (state.flippedIndices.includes(index)) return;
+
+        startTimerIfNeeded();
+        sfx.flip();
+        clearHintHighlight();
+        recordCardTapMetrics(index);
+
+        state.flippedIndices.push(index);
+        const cardEl = getCardEl(index);
+        if (cardEl) cardEl.classList.add('is-flipped');
+
+        if (state.flippedIndices.length === 2) {
+          state.moves += 1;
+          state.locked = true;
+          const [i1, i2] = state.flippedIndices;
+          const c1 = state.cards[i1];
+          const c2 = state.cards[i2];
+
+          if (c1.signId === c2.signId) {
+            c1.matched = true;
+            c2.matched = true;
+            state.matchedPairs += 1;
+            state.combo += 1;
+            if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+            state.lastTurnIndices = [];
+
+            const signObj = getSignById(c1.signId);
+            const el1 = getCardEl(i1);
+            const el2 = getCardEl(i2);
+            [el1, el2].forEach(el => {
+              if (!el) return;
+              el.classList.add('is-matched');
+              const chk = el.querySelector('.matched-check');
+              if (chk) chk.classList.remove('hidden');
+              if (state.mode === 'meaning' && el.textContent.includes('この標識は？')) {
+                const label = el.querySelector('.card-front span.truncate');
+                if (label) label.textContent = signObj.name;
+              }
+            });
+
+            sfx.match();
+            showMatchBanner(signObj, state.quizEnabled);
+            state.flippedIndices = [];
+            state.locked = false;
+            updateStats();
+
+            const isFinal = state.matchedPairs === state.cardCount / 2;
+            if (state.quizEnabled) {
+              setTimeout(() => openDrivingQuiz(signObj, isFinal), 380);
+            } else if (isFinal) {
+              finishGame();
+            }
+          } else {
+            state.combo = 0;
+            state.lastTurnIndices = [i1, i2];
+            state.missCountBySign[c1.signId] = (state.missCountBySign[c1.signId] || 0) + 1;
+            state.missCountBySign[c2.signId] = (state.missCountBySign[c2.signId] || 0) + 1;
+
+            const similarLabel = checkSimilarConfusion(c1.signId, c2.signId);
+            if (similarLabel) {
+              state.similarConfusions.push(similarLabel);
+            }
+            updateStats();
+
+            const el1 = getCardEl(i1);
+            const el2 = getCardEl(i2);
+            setTimeout(() => {
+              sfx.mismatch();
+              if (el1) el1.classList.add('is-mismatch');
+              if (el2) el2.classList.add('is-mismatch');
+            }, 220);
+
+            if (state.flipSpeed === 'manual') {
+              state.waitingManualReturn = true;
+              elManualReturnBar.classList.remove('hidden');
+            } else {
+              const delayMs = state.flipSpeed === 'slow' ? 2500 : 1200;
+              state.mismatchTimerId = setTimeout(closeMismatchedCards, delayMs);
+            }
+          }
+        }
+      }
+
+      // =========================================================
+      // 9. 支援機能（3秒おぼえる / ヒント）
+      // =========================================================
+      function runPreview(seconds = 3) {
+        if (state.previewing || state.quizOpen) return;
+        if (state.waitingManualReturn) closeMismatchedCards();
+        if (state.locked) return;
+        if (state.matchedPairs === state.cardCount / 2) return;
+
+        state.flippedIndices.forEach(idx => {
+          const el = getCardEl(idx);
+          if (el && !state.cards[idx].matched) el.classList.remove('is-flipped');
+        });
+        state.flippedIndices = [];
+
+        state.previewing = true;
+        state.hintsUsed += 1;
+        sfx.hint();
+
+        const unmatchedEls = [];
+        state.cards.forEach((c, idx) => {
+          if (!c.matched) {
+            const el = getCardEl(idx);
+            if (el) {
+              el.classList.add('is-flipped');
+              unmatchedEls.push(el);
+            }
+          }
+        });
+
+        let remain = seconds;
+        elPreviewBar.classList.remove('hidden');
+        elPreviewCountdown.textContent = `残り ${remain}秒`;
+
+        if (state.previewTimerId) clearInterval(state.previewTimerId);
+        state.previewTimerId = setInterval(() => {
+          remain -= 1;
+          if (remain <= 0) {
+            clearInterval(state.previewTimerId);
+            state.previewTimerId = null;
+            unmatchedEls.forEach(el => el.classList.remove('is-flipped'));
+            elPreviewBar.classList.add('hidden');
+            state.previewing = false;
+          } else {
+            elPreviewCountdown.textContent = `残り ${remain}秒`;
+          }
+        }, 1000);
+      }
+
+      function clearHintHighlight() {
+        if (state.hintTimerId) {
+          clearTimeout(state.hintTimerId);
+          state.hintTimerId = null;
+        }
+        elGrid.querySelectorAll('.is-hint').forEach(el => el.classList.remove('is-hint'));
+      }
+
+      function triggerHint() {
+        if (state.previewing || state.quizOpen) return;
+        if (state.waitingManualReturn) closeMismatchedCards();
+        if (state.locked) return;
+        if (state.matchedPairs === state.cardCount / 2) return;
+        clearHintHighlight();
+
+        let targetIndices = [];
+        if (state.flippedIndices.length === 1) {
+          const openIdx = state.flippedIndices[0];
+          const openSignId = state.cards[openIdx].signId;
+          const pairIdx = state.cards.findIndex((c, idx) => idx !== openIdx && !c.matched && c.signId === openSignId);
+          if (pairIdx !== -1) targetIndices = [pairIdx];
+        } else {
+          const firstUnmatched = state.cards.find(c => !c.matched);
+          if (firstUnmatched) {
+            state.cards.forEach((c, idx) => {
+              if (!c.matched && c.signId === firstUnmatched.signId) targetIndices.push(idx);
+            });
+          }
+        }
+
+        if (targetIndices.length > 0) {
+          state.hintsUsed += 1;
+          sfx.hint();
+          targetIndices.forEach(idx => {
+            const el = getCardEl(idx);
+            if (el) el.classList.add('is-hint');
+          });
+          state.hintTimerId = setTimeout(clearHintHighlight, 2400);
+        }
+      }
+
+      // =========================================================
+      // 10. クリア処理 & セラピスト向け簡易傾向レポート
+      // =========================================================
+      function finishGame() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        saveBestRecord();
+
+        setTimeout(() => {
+          sfx.clear();
+          const courseObj = COURSES[state.course] || COURSES.all;
+          const totalPairs = state.cardCount / 2;
+          const accuracy = state.moves > 0 ? Math.min(100, Math.round((totalPairs / state.moves) * 100)) : 100;
+
+          document.getElementById('res-course-label').textContent = `トレーニング完了｜${courseObj.name}（${state.cardCount}枚）`;
+          document.getElementById('res-time').textContent = formatTime(state.elapsedSeconds);
+          document.getElementById('res-moves').textContent = `${state.moves}回`;
+          document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+          document.getElementById('res-hints').textContent = `${state.hintsUsed}回`;
+
+          const quizSummaryEl = document.getElementById('res-quiz-summary');
+          let quizPct = null;
+          if (state.quizEnabled && state.quizTotal > 0) {
+            quizPct = Math.round((state.quizCorrect / state.quizTotal) * 100);
+            document.getElementById('res-quiz-score').textContent = `${state.quizCorrect} / ${state.quizTotal}問 (${quizPct}%)`;
+            quizSummaryEl.classList.remove('hidden');
+          } else {
+            quizSummaryEl.classList.add('hidden');
+          }
+
+          // 左右探索バランス計算（序盤優先、なければ全体）
+          const earlySum = state.earlyLeftClicks + state.earlyRightClicks;
+          const leftPct = earlySum > 0 ? Math.round((state.earlyLeftClicks / earlySum) * 100) : 50;
+          const rightPct = 100 - leftPct;
+
+          document.getElementById('rep-left-label').textContent = `左エリア: ${leftPct}%`;
+          document.getElementById('rep-right-label').textContent = `右エリア: ${rightPct}%`;
+          document.getElementById('rep-left-bar').style.width = `${leftPct}%`;
+          document.getElementById('rep-right-bar').style.width = `${rightPct}%`;
+
+          let spatialNote = '';
+          if (leftPct <= 30) {
+            spatialNote = '序盤は右側エリアからの探索が優勢でした。左側への声かけや左端の青いガイドラインを意識した探索練習が有効です。';
+          } else if (rightPct <= 30) {
+            spatialNote = '序盤は左側エリアから集中的に探索する傾向がありました。全体を見渡して左右バランスよく進めるとさらに効率的です。';
+          } else {
+            spatialNote = '序盤から左右の盤面をバランスよく探索できています。';
+          }
+          document.getElementById('rep-spatial-note').textContent = spatialNote;
+
+          // 3つの認知行動指標
+          document.getElementById('rep-repeat-opens').textContent = `${state.repeatOpens}回`;
+          document.getElementById('rep-immediate-reopen').textContent = `${state.immediateReopens}回`;
+          document.getElementById('rep-similar-errors').textContent = `${state.similarConfusions.length}回`;
+
+          // 類似標識の混同詳細
+          const simDetailEl = document.getElementById('rep-similar-detail');
+          const uniqueSim = Array.from(new Set(state.similarConfusions));
+          if (uniqueSim.length > 0) {
+            simDetailEl.textContent = `混同が見られた組み合わせ：${uniqueSim.join('、')}`;
+            simDetailEl.classList.remove('hidden');
+          } else {
+            simDetailEl.classList.add('hidden');
+          }
+
+          // 次回の負荷設定おすすめ
+          let nextSug = '';
+          if (state.similarConfusions.length >= 2) {
+            nextSug = '【次回の提案】似た形・色の標識で混同が見られました。「紛らわしい標識（16枚）」コース＋「ゆっくり(2.5秒)」で細部の見分け練習がおすすめです。';
+          } else if (state.repeatOpens >= 5 || state.immediateReopens >= 2) {
+            nextSug = '【次回の提案】同じカードの重複めくりがやや多めでした。枚数を12枚〜16枚に調整するか、「タップで戻す（手動）」で定着を促すと効果的です。';
+          } else if (leftPct <= 30) {
+            nextSug = '【次回の提案】左エリアの探索が後回しになりやすい傾向です。「番号表示ON」のまま「左上の1番から順に確認する」声かけ併用がおすすめです。';
+          } else if (accuracy >= 70 && (quizPct === null || quizPct >= 85)) {
+            nextSug = '【次回の提案】記憶効率・判断ともに非常に安定しています。次は「標識 × 意味（応用）」や「24枚」へステップアップできます。';
+          } else {
+            nextSug = '【次回の提案】安定したペースで完走できました。要復習の標識を図鑑で確認してから、同条件または「標識 × 意味」へ進むのがおすすめです。';
+          }
+          document.getElementById('rep-next-suggestion').textContent = nextSug;
+
+          // 振り返りリスト
+          const usedIds = Array.from(new Set(state.cards.map(c => c.signId)));
+          usedIds.sort((a, b) => {
+            const scoreA = (state.quizMissBySign[a] ? 10 : 0) + (state.missCountBySign[a] || 0);
+            const scoreB = (state.quizMissBySign[b] ? 10 : 0) + (state.missCountBySign[b] || 0);
+            return scoreB - scoreA;
+          });
+
+          const reviewNames = [];
+          const reviewContainer = document.getElementById('res-review-list');
+          reviewContainer.innerHTML = '';
+          usedIds.forEach(id => {
+            const sign = getSignById(id);
+            const misses = state.missCountBySign[id] || 0;
+            const quizMissed = Boolean(state.quizMissBySign[id]);
+            const needsReview = quizMissed || misses >= 2;
+            if (needsReview) reviewNames.push(sign.name);
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2.5 p-2 rounded-lg border ' + (needsReview ? 'bg-amber-50/70 border-amber-200' : 'bg-slate-50 border-slate-200');
+            row.innerHTML = `
+              <div class="w-9 h-9 shrink-0">${sign.svg}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900">${sign.name}</span>
+                  ${quizMissed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">判断要復習</span>' : ''}
+                  ${misses >= 2 ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">記憶要復習</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-600 truncate">${sign.shortMeaning}</p>
+              </div>
+            `;
+            reviewContainer.appendChild(row);
+          });
+
+          // コピー用テキスト作成＆履歴保存
+          const now = new Date();
+          const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const modeName = state.mode === 'meaning' ? '標識×意味' : '同じ標識';
+          const lines = [
+            `【道路標識 神経衰弱トレーニング記録】`,
+            `日時：${dateStr}`,
+            `条件：${courseObj.name} / ${modeName} / ${state.cardCount}枚`,
+            `成績：時間 ${formatTime(state.elapsedSeconds)} / 手数 ${state.moves}回 / 記憶効率 ${accuracy}% / ヒント ${state.hintsUsed}回`,
+            quizPct !== null ? `運転判断クイズ：${state.quizCorrect}/${state.quizTotal}問 (${quizPct}%)` : `運転判断クイズ：OFF`,
+            `序盤探索バランス：左 ${leftPct}% / 右 ${rightPct}%`,
+            `行動傾向：重複めくり(3回+) ${state.repeatOpens}回 / 直前再開封 ${state.immediateReopens}回 / 類似混同 ${state.similarConfusions.length}回`,
+            uniqueSim.length > 0 ? `混同ペア：${uniqueSim.join('、')}` : null,
+            reviewNames.length > 0 ? `要復習標識：${reviewNames.join('、')}` : `要復習標識：なし`
+          ].filter(Boolean);
+          state.lastReportText = lines.join('\n');
+
+          saveSessionHistory({
+            date: dateStr,
+            course: courseObj.name,
+            mode: modeName,
+            cards: state.cardCount,
+            time: formatTime(state.elapsedSeconds),
+            moves: state.moves,
+            accuracy,
+            quiz: quizPct !== null ? `${state.quizCorrect}/${state.quizTotal} (${quizPct}%)` : 'OFF',
+            leftPct,
+            rightPct,
+            repeatOpens: state.repeatOpens,
+            similarCount: state.similarConfusions.length
+          });
+
+          const switchBtn = document.getElementById('btn-result-switch');
+          switchBtn.textContent = state.mode === 'same' ? '応用（標識×意味）で挑戦' : '標準（同じ標識）で挑戦';
+          document.getElementById('copy-report-label').textContent = '記録をコピー';
+
+          elModalResult.classList.remove('hidden');
+        }, 350);
+      }
+
+      function copyReportToClipboard() {
+        if (!state.lastReportText) return;
+        const onSuccess = () => {
+          document.getElementById('copy-report-label').textContent = 'コピー完了';
+          showToast('リハビリ記録用テキストをコピーしました');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(state.lastReportText).then(onSuccess).catch(() => fallbackCopy(state.lastReportText, onSuccess));
+        } else {
+          fallbackCopy(state.lastReportText, onSuccess);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          onSuccess();
+        } catch (_) {
+          showToast('コピーに失敗しました');
+        }
+      }
+
+      // =========================================================
+      // 11. 標識図鑑 & 記録履歴モーダル
+      // =========================================================
+      function renderGuide() {
+        elGuideList.innerHTML = '';
+        const filtered = state.guideFilter === 'all'
+          ? SIGNS
+          : SIGNS.filter(s => s.category === state.guideFilter);
+
+        filtered.forEach(sign => {
+          const card = document.createElement('div');
+          card.className = 'flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition';
+          card.innerHTML = `
+            <div class="w-14 h-14 shrink-0 p-1 bg-slate-50 rounded-lg border border-slate-100">${sign.svg}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${sign.catColor}">${sign.category}</span>
+                  <h3 class="text-sm font-bold text-slate-900">${sign.name}</h3>
+                </div>
+                <button type="button" class="guide-speak-btn p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0" title="読み上げる">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                </button>
+              </div>
+              <p class="text-xs text-slate-700 mt-1 leading-relaxed">${sign.action}</p>
+              <p class="text-[11px] text-slate-500 mt-1">コツ：${sign.tip}</p>
+            </div>
+          `;
+          const speakBtn = card.querySelector('.guide-speak-btn');
+          speakBtn.addEventListener('click', () => speakText(`${sign.name}。${sign.action}`, true));
+          elGuideList.appendChild(card);
+        });
+      }
+
+      function renderHistory() {
+        const list = loadHistory();
+        elHistoryList.innerHTML = '';
+        if (list.length === 0) {
+          elHistoryList.innerHTML = '<div class="text-center py-10 text-sm text-slate-500">まだトレーニング記録がありません。<br>1回クリアすると自動でここに履歴が保存されます。</div>';
+          return;
+        }
+        list.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-900">${item.course}・${item.mode}（${item.cards}枚）</span>
+              <span class="text-[11px] text-slate-500 tabular-nums">${item.date}</span>
+            </div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-700">
+              <span>時間: <strong>${item.time}</strong></span>
+              <span>手数: <strong>${item.moves}回</strong>（効率${item.accuracy}%）</span>
+              <span>判断クイズ: <strong>${item.quiz}</strong></span>
+              <span>左右比: <strong>左${item.leftPct}% / 右${item.rightPct}%</strong></span>
+              <span>重複めくり: <strong>${item.repeatOpens}回</strong></span>
+              <span>類似混同: <strong>${item.similarCount}回</strong></span>
+            </div>
+          `;
+          elHistoryList.appendChild(row);
+        });
+      }
+
+      // =========================================================
+      // 12. 設定画面のUI更新ヘルパー
+      // =========================================================
+      function updateSetupSelections() {
+        const courseObj = COURSES[state.course] || COURSES.all;
+        elCourseNote.textContent = courseObj.note;
+
+        document.querySelectorAll('.course-btn').forEach(b => {
+          const active = b.dataset.course === state.course;
+          b.className = active
+            ? 'course-btn text-left p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition'
+            : 'course-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition';
+        });
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const active = b.dataset.mode === state.mode;
+          b.className = active
+            ? 'mode-btn text-left p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition'
+            : 'mode-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition';
+        });
+        document.querySelectorAll('.count-btn').forEach(b => {
+          const active = Number(b.dataset.count) === state.cardCount;
+          b.className = active
+            ? 'count-btn py-2 px-1.5 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-center transition'
+            : 'count-btn py-2 px-1.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-center transition';
+        });
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          const active = b.dataset.speed === state.flipSpeed;
+          b.className = active
+            ? 'speed-btn py-2 px-2 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-center transition'
+            : 'speed-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-center transition';
+        });
+        loadBestRecord();
+      }
+
+      function styleToggleButton(btn, isOn, activeClasses, onLabel, offLabel) {
+        btn.setAttribute('aria-pressed', String(isOn));
+        btn.textContent = isOn ? onLabel : offLabel;
+        btn.className = isOn
+          ? `py-2 px-2 rounded-xl border-2 ${activeClasses} text-xs font-bold transition text-center`
+          : 'py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-bold hover:border-slate-300 transition text-center';
+      }
+
+      // =========================================================
+      // 13. イベントリスナー登録
+      // =========================================================
+      document.querySelectorAll('.course-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.course = btn.dataset.course;
+          state.cardCount = COURSES[state.course].defaultCount;
+          updateSetupSelections();
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          updateSetupSelections();
+        });
+      });
+
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const chosen = Number(btn.dataset.count);
+          state.cardCount = chosen;
+          const maxCardsForCourse = COURSES[state.course].signIds.length * 2;
+          if (chosen > maxCardsForCourse) {
+            state.course = 'all';
+          }
+          updateSetupSelections();
+        });
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.flipSpeed = btn.dataset.speed;
+          updateSetupSelections();
+        });
+      });
+
+      document.getElementById('opt-quiz').addEventListener('click', (e) => {
+        state.quizEnabled = !state.quizEnabled;
+        const btn = e.currentTarget;
+        const badge = document.getElementById('opt-quiz-badge');
+        btn.setAttribute('aria-pressed', String(state.quizEnabled));
+        btn.querySelector('div > div:first-child').textContent = `ペア後の「ひとこと運転判断クイズ」：${state.quizEnabled ? 'ON' : 'OFF'}`;
+        if (state.quizEnabled) {
+          btn.className = 'w-full py-2 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-left flex items-center justify-between gap-2 transition';
+          badge.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold';
+          badge.textContent = 'ON';
+        } else {
+          btn.className = 'w-full py-2 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-left flex items-center justify-between gap-2 hover:border-slate-300 transition';
+          badge.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold';
+          badge.textContent = 'OFF';
+        }
+      });
+
+      document.getElementById('opt-numbers').addEventListener('click', (e) => {
+        state.showNumbers = !state.showNumbers;
+        styleToggleButton(e.currentTarget, state.showNumbers, 'border-emerald-500 bg-emerald-50 text-emerald-800', '番号表示：ON', '番号表示：OFF');
+      });
+
+      document.getElementById('opt-preview').addEventListener('click', (e) => {
+        state.startWithPreview = !state.startWithPreview;
+        styleToggleButton(e.currentTarget, state.startWithPreview, 'border-indigo-500 bg-indigo-50 text-indigo-800', '開始前3秒見る：ON', '開始前3秒見る：OFF');
+      });
+
+      document.getElementById('opt-sound').addEventListener('click', (e) => {
+        state.soundEnabled = !state.soundEnabled;
+        styleToggleButton(e.currentTarget, state.soundEnabled, 'border-blue-500 bg-blue-50 text-blue-800', '効果音：ON', '効果音：OFF');
+        if (state.soundEnabled) sfx.flip();
+      });
+
+      document.getElementById('opt-speech').addEventListener('click', (e) => {
+        state.speechEnabled = !state.speechEnabled;
+        styleToggleButton(e.currentTarget, state.speechEnabled, 'border-emerald-500 bg-emerald-50 text-emerald-800', '音声読上げ：ON', '音声読上げ：OFF');
+        if (state.speechEnabled) {
+          speakText('音声読み上げをオンにしました。', true);
+        } else if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      });
+
+      document.getElementById('btn-start-training').addEventListener('click', () => {
+        ensureAudio();
+        startGame(state.startWithPreview);
+      });
+
+      document.getElementById('btn-back-setup').addEventListener('click', () => switchView('setup'));
+      document.getElementById('btn-restart').addEventListener('click', () => startGame(state.startWithPreview));
+      document.getElementById('btn-preview').addEventListener('click', () => runPreview(3));
+      document.getElementById('btn-hint').addEventListener('click', triggerHint);
+      document.getElementById('btn-manual-return').addEventListener('click', closeMismatchedCards);
+      document.getElementById('btn-copy-report').addEventListener('click', copyReportToClipboard);
+
+      elBtnQuizContinue.addEventListener('click', () => {
+        elModalQuiz.classList.add('hidden');
+        state.quizOpen = false;
+        if (state.pendingFinishAfterQuiz) {
+          state.pendingFinishAfterQuiz = false;
+          finishGame();
+        }
+      });
+
+      elBtnBannerSpeak.addEventListener('click', () => {
+        if (state.lastBannerText) speakText(state.lastBannerText, true);
+      });
+
+      // 図鑑モーダル開閉
+      document.getElementById('btn-guide').addEventListener('click', () => {
+        renderGuide();
+        elModalGuide.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-guide').addEventListener('click', () => {
+        elModalGuide.classList.add('hidden');
+      });
+      elModalGuide.addEventListener('click', (e) => {
+        if (e.target === elModalGuide) elModalGuide.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.guide-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.guideFilter = btn.dataset.filter;
+          document.querySelectorAll('.guide-filter-btn').forEach(b => {
+            const active = b.dataset.filter === state.guideFilter;
+            b.className = active
+              ? 'guide-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white'
+              : 'guide-filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100';
+          });
+          renderGuide();
+        });
+      });
+
+      // 記録履歴モーダル開閉
+      document.getElementById('btn-history').addEventListener('click', () => {
+        renderHistory();
+        elModalHistory.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-history').addEventListener('click', () => {
+        elModalHistory.classList.add('hidden');
+      });
+      elModalHistory.addEventListener('click', (e) => {
+        if (e.target === elModalHistory) elModalHistory.classList.add('hidden');
+      });
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        try { localStorage.removeItem(HISTORY_STORAGE_KEY); } catch (_) {}
+        renderHistory();
+        showToast('履歴をクリアしました');
+      });
+
+      // クリアモーダル操作
+      document.getElementById('btn-result-retry').addEventListener('click', () => startGame(state.startWithPreview));
+      document.getElementById('btn-result-switch').addEventListener('click', () => {
+        state.mode = state.mode === 'same' ? 'meaning' : 'same';
+        updateSetupSelections();
+        startGame(state.startWithPreview);
+      });
+      document.getElementById('btn-result-setup').addEventListener('click', () => switchView('setup'));
+
+      // 初期起動
+      window.addEventListener('load', () => {
+        updateSetupSelections();
+        switchView('setup');
+      });
+    })();
+  </script>
+</body>
+</html>
